@@ -72,8 +72,8 @@ AstrBot 容器内用 `http://192.168.65.254:8010` 访问。
 
 旁车没起来时插件不会卡住回复：探测 3 秒不通就熔断 30 秒，期间全部回落纯文字。
 
-## 上架前还要做的
+## 仓库与版本
 
-1. `metadata.yaml` 的 `repo` 填上你的仓库地址（市场会从仓库拉 metadata）。
-2. 把 `sidecar/` 一起放进仓库，或者在 `desc` 里写清楚「需要自行部署旁车」。
-3. 想改页面标题，改 `i18n/zh-CN.json` 的 `views.voice.title`。
+- 源码仓库：<https://github.com/DrTreey/astrbot_plugin_gsvi_voice>
+- 本版本：v1.3.0（对应 tag `v1.3.0`）
+- 想改页面标题，改 `i18n/zh-CN.json` 的 `views.voice.title`。
