@@ -1,0 +1,22 @@
+services:
+  gsvi-shim:
+    # 用你自己构建的 GPT-SoVITS CPU 镜像，只要里面 /app 下有 GPT-SoVITS 源码与 api_v2 依赖即可
+    image: gpt-sovits-cpu:latest
+    container_name: gpt-sovits-cpu
+    restart: unless-stopped
+    ports:
+      # 只绑回环，不要写成 0.0.0.0:8010 暴露到局域网
+      - "127.0.0.1:8010:8000"
+    environment:
+      GSV_API: http://127.0.0.1:9880
+      CHAR_CFG: /cfg/characters.json
+      CHAR_DIR: /characters
+      OUT_DIR: /data/out
+      DEFAULT_CHAR: firefly
+      # 也可以把令牌写在 /cfg/shim_token.txt 里，二选一
+      GSVI_TOKEN_FILE: /cfg/shim_token.txt
+    volumes:
+      - ./cfg:/cfg
+      - ./characters:/characters
+      - ./out:/data/out
+    command: ["python", "/app/gsvi_shim.py"]

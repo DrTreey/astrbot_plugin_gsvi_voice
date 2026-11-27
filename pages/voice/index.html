@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>小鲸鱼之声 · 音色管理</title>
+    <script src="/api/plugin/page/bridge-sdk.js"></script>
+    <style>
+      :root {
+        --bg: #f6f7fb;
+        --panel: #ffffff;
+        --panel-2: #f0f2f8;
+        --text: #1c1f2b;
+        --muted: #6b7280;
+        --line: #e3e6ef;
+        --accent: #3b6cf6;
+        --accent-soft: #e8eeff;
+        --ok: #17936b;
+        --warn: #b8761d;
+        --err: #c53d3d;
+        --radius: 14px;
+      }
+      html[data-theme="dark"] {
+        --bg: #14161c;
+        --panel: #1b1e26;
+        --panel-2: #232733;
+        --text: #e9ecf3;
+        --muted: #98a1b3;
+        --line: #2c313d;
+        --accent: #6f96ff;
+        --accent-soft: #202a45;
+        --ok: #3fc79a;
+        --warn: #e0a94a;
+        --err: #ef6b6b;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 20px;
+        background: var(--bg);
+        color: var(--text);
+        font: 14px/1.6 system-ui, -apple-system, "Segoe UI", "Noto Sans SC", sans-serif;
+      }
+      .wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 16px; }
+      header.bar {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 12px; flex-wrap: wrap;
+      }
+      .brand { display: flex; align-items: center; gap: 10px; }
+      .dot {
+        width: 10px; height: 10px; border-radius: 50%;
+        background: var(--muted); box-shadow: 0 0 0 4px color-mix(in srgb, var(--muted) 18%, transparent);
+      }
+      .dot.on { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 20%, transparent); }
+      .dot.off { background: var(--err); box-shadow: 0 0 0 4px color-mix(in srgb, var(--err) 20%, transparent); }
+      h1 { font-size: 17px; margin: 0; letter-spacing: .2px; }
+      .sub { color: var(--muted); font-size: 12px; }
+      .pill {
+        padding: 4px 10px; border-radius: 999px; font-size: 12px;
+        background: var(--panel-2); color: var(--muted); border: 1px solid var(--line);
+      }
+      section.card {
+        background: var(--panel); border: 1px solid var(--line);
+        border-radius: var(--radius); padding: 16px;
+      }
+      .card h2 { font-size: 13px; margin: 0 0 12px; color: var(--muted); font-weight: 600; letter-spacing: .4px; }
+      .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+      .voice {
+        border: 1px solid var(--line); border-radius: 12px; padding: 14px;
+        background: var(--panel-2); display: grid; gap: 10px;
+      }
+      .voice.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+      .voice-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+      .voice-name { font-weight: 600; font-size: 14px; }
+      .tag { font-size: 11px; color: var(--muted); }
+      .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); }
+      .badge.ready { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+      .badge.miss { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
+      .note { font-size: 12px; color: var(--muted); }
+      .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+      button {
+        font: inherit; font-size: 13px; cursor: pointer;
+        border-radius: 9px; border: 1px solid var(--line);
+        background: var(--panel); color: var(--text); padding: 7px 12px;
+        transition: .15s ease;
+      }
+      button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+      button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      button.primary:hover:not(:disabled) { filter: brightness(1.06); color: #fff; }
+      button:disabled { opacity: .5; cursor: not-allowed; }
+      input[type="text"], textarea, select {
+        font: inherit; font-size: 13px; color: var(--text);
+        background: var(--panel); border: 1px solid var(--line);
+        border-radius: 9px; padding: 7px 10px; width: 100%;
+      }
+      textarea { min-height: 58px; resize: vertical; }
+      input[type="range"] { width: 100%; accent-color: var(--accent); }
+      label.field { display: grid; gap: 6px; font-size: 12px; color: var(--muted); }
+      .cols { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+      .switch { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+      .switch input { width: 16px; height: 16px; accent-color: var(--accent); }
+      .hint { font-size: 12px; color: var(--muted); }
+      .toast {
+        position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(8px);
+        background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 999px;
+        font-size: 13px; opacity: 0; pointer-events: none; transition: .2s ease; max-width: 80vw;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      .empty { color: var(--muted); font-size: 13px; }
+      .spin { display: inline-block; width: 12px; height: 12px; border-radius: 50%;
+        border: 2px solid currentColor; border-right-color: transparent; animation: sp .7s linear infinite; }
+      @keyframes sp { to { transform: rotate(360deg); } }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="bar">
+        <div class="brand">
+          <span class="dot" id="dot"></span>
+          <div>
+            <h1>小鲸鱼之声 · 音色管理</h1>
+            <div class="sub" id="summary">正在连接…</div>
+          </div>
+        </div>
+        <span class="pill" id="engine">—</span>
+      </header>
+
+      <section class="card">
+        <h2>音色</h2>
+        <div class="grid" id="voices"><div class="empty">读取中…</div></div>
+      </section>
+
+      <section class="card">
+        <h2>试听</h2>
+        <div class="cols">
+          <label class="field">
+            音色
+            <select id="pvName"></select>
+          </label>
+          <label class="field" style="grid-column: 1 / -1">
+            试听文本
+            <textarea id="pvText">你好呀，今天也要一起努力哦。</textarea>
+          </label>
+        </div>
+        <div class="row" style="margin-top: 12px">
+          <button class="primary" id="pvBtn">合成试听</button>
+          <span class="hint" id="pvHint">首次合成要加载权重，会慢几秒</span>
+        </div>
+        <audio id="player" style="width: 100%; margin-top: 12px" controls></audio>
+      </section>
+
+      <section class="card">
+        <h2>语音策略</h2>
+        <div class="cols">
+          <div class="switch">
+            <input type="checkbox" id="enabled" />
+            <span>开启语音（关掉只发文字）</span>
+          </div>
+          <div class="switch">
+            <input type="checkbox" id="voiceOnly" />
+            <span>只发语音，不带文字</span>
+          </div>
+          <label class="field">
+            带语音的概率：<span id="probVal">0.35</span>
+            <input type="range" id="prob" min="0" max="1" step="0.05" />
+          </label>
+          <label class="field">
+            生效范围
+            <select id="scope">
+              <option value="private">仅私聊</option>
+              <option value="group">仅群聊</option>
+              <option value="all">全部</option>
+            </select>
+          </label>
+          <label class="field">
+            语音最长字数
+            <input type="text" id="maxChars" inputmode="numeric" />
+          </label>
+        </div>
+        <div class="row" style="margin-top: 12px">
+          <button class="primary" id="saveBtn">保存策略</button>
+          <span class="hint" id="stats"></span>
+        </div>
+      </section>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      (() => {
+        "use strict";
+        const $ = (id) => document.getElementById(id);
+        const state = { data: null, chars: {}, defaultChar: "" };
+        // 未保存的参考文本草稿：applyData 重绘卡片时不会被抹掉
+        const drafts = {};
+
+        function toast(msg, ms = 2400) {
+          const el = $("toast");
+          el.textContent = msg;
+          el.classList.add("show");
+          clearTimeout(toast._t);
+          toast._t = setTimeout(() => el.classList.remove("show"), ms);
+        }
+
+        async function bridge() {
+          for (let i = 0; i < 60; i += 1) {
+            const b = window.AstrBotPluginPage;
+            if (b) return b;
+            await new Promise((r) => setTimeout(r, 50));
+          }
+          throw new Error("插件页桥接未加载");
+        }
+
+        function unwrap(res) {
+          const body = res && res.data && res.data.status ? res.data : res;
+          if (body && body.status === "ok") return body.data || {};
+          if (body && body.status === "error") throw new Error(body.message || "请求失败");
+          if (body && body.success === false) throw new Error(body.message || "请求失败");
+          return body;
+        }
+
+        async function get(path) {
+          const b = await bridge();
+          await b.ready();
+          return unwrap(await b.apiGet("page/" + path, {}));
+        }
+
+        async function post(path, body) {
+          const b = await bridge();
+          await b.ready();
+          return unwrap(await b.apiPost("page/" + path, body || {}));
+        }
+
+        function el(tag, cls, text) {
+          const n = document.createElement(tag);
+          if (cls) n.className = cls;
+          if (text != null) n.textContent = text;
+          return n;
+        }
+
+        function applyData(data) {
+          state.data = data;
+          state.chars = data.characters || {};
+          $("engine").textContent = (data.api_base || "").replace(/^https?:\/\//, "");
+          $("dot").className = "dot " + (data.enabled ? "on" : "off");
+          $("summary").textContent =
+            (data.enabled ? "语音已开启" : "语音已关闭") +
+            " · 当前音色 " + (data.character || "-") +
+            " · 概率 " + Number(data.probability || 0).toFixed(2);
+          $("enabled").checked = !!data.enabled;
+          $("voiceOnly").checked = !!data.voice_only;
+          $("prob").value = Number(data.probability || 0);
+          $("probVal").textContent = Number(data.probability || 0).toFixed(2);
+          $("scope").value = data.scope || "private";
+          $("maxChars").value = data.max_chars || 120;
+          const s = data.stats || {};
+          $("stats").textContent =
+            "成功 " + (s.ok || 0) + " / 失败 " + (s.fail || 0) + " / 跳过 " + (s.skip || 0) +
+            (data.last_error ? " · 最近错误：" + data.last_error : "");
+          renderVoices();
+          renderSelect();
+        }
+
+        function renderSelect() {
+          const sel = $("pvName");
+          const names = Object.keys(state.chars);
+          sel.innerHTML = "";
+          names.forEach((name) => sel.appendChild(new Option(state.chars[name].label || name, name)));
+          if (state.data && state.chars[state.data.character]) sel.value = state.data.character;
+          else if (names.length) sel.value = names[0];
+        }
+
+        function renderVoices() {
+          const box = $("voices");
+          box.innerHTML = "";
+          const names = Object.keys(state.chars);
+          if (!names.length) {
+            box.appendChild(el("div", "empty", "还没读到音色：确认 GPT-SoVITS 容器在跑，且 /cfg/characters.json 有内容。"));
+            return;
+          }
+          names.forEach((name) => {
+            const c = state.chars[name] || {};
+            const card = el("div", "voice" + (state.data && state.data.character === name ? " active" : ""));
+
+            const head = el("div", "voice-head");
+            const left = el("div");
+            left.appendChild(el("div", "voice-name", c.label || name));
+            left.appendChild(el("div", "tag", name));
+            head.appendChild(left);
+            const onlyTextMissing = !c.ready && Array.isArray(c.missing) &&
+              c.missing.length === 1 && c.missing[0] === "prompt_text";
+            const badge = el("span", "badge " + (c.ready ? "ready" : "miss"),
+              c.ready ? "可用" : (onlyTextMissing ? "缺参考文本" : "未就绪"));
+            head.appendChild(badge);
+            card.appendChild(head);
+
+            if (!c.ready && Array.isArray(c.missing) && c.missing.length) {
+              card.appendChild(el("div", "note", "缺少：" + c.missing.join("、")));
+            }
+
+            const row = el("div", "row");
+            const use = el("button", state.data && state.data.character === name ? "primary" : "", 
+              state.data && state.data.character === name ? "当前音色" : "设为当前");
+            use.disabled = !!(state.data && state.data.character === name);
+            use.onclick = async () => {
+              use.disabled = true;
+              try {
+                const data = await post("switch", { name });
+                applyData(data);
+                if (data.warn) toast(data.warn, 4000);
+                else toast("已切到 " + (c.label || name));
+              } catch (e) {
+                toast("切换失败：" + e.message);
+              } finally {
+                use.disabled = false;
+              }
+            };
+            row.appendChild(use);
+
+            const pv = el("button", "", "试听");
+            pv.onclick = () => {
+              $("pvName").value = name;
+              $("pvBtn").click();
+            };
+            row.appendChild(pv);
+            card.appendChild(row);
+
+            const up = el("div", "row");
+            const file = document.createElement("input");
+            file.type = "file";
+            file.accept = "audio/*";
+            file.style.display = "none";
+            const pick = el("button", "", "上传参考音频");
+            pick.onclick = () => file.click();
+            up.appendChild(pick);
+            up.appendChild(file);
+
+            const prompt = document.createElement("input");
+            prompt.type = "text";
+            prompt.placeholder = "参考音频里说的那句话（可留空）";
+            prompt.value = Object.prototype.hasOwnProperty.call(drafts, name) ? drafts[name] : (c.prompt_text || "");
+            prompt.oninput = () => { drafts[name] = prompt.value; };
+            prompt.style.marginTop = "8px";
+            prompt.style.flex = "1";
+            up.appendChild(prompt);
+
+            const saveText = el("button", "", "保存文本");
+            saveText.onclick = async () => {
+              saveText.disabled = true;
+              try {
+                const data = await post("meta", { name, prompt_text: prompt.value || "" });
+                delete drafts[name];
+                applyData(data);
+                toast("参考文本已保存");
+              } catch (e) {
+                toast("保存失败：" + e.message);
+              } finally {
+                saveText.disabled = false;
+              }
+            };
+            up.appendChild(saveText);
+            card.appendChild(up);
+
+            file.onchange = async () => {
+              const f = file.files && file.files[0];
+              if (!f) return;
+              if (f.size > 40 * 1024 * 1024) {
+                toast("音频太大，控制在 40MB 内（超长会自动截 8 秒）");
+                return;
+              }
+              pick.disabled = true;
+              const old = pick.textContent;
+              pick.textContent = "上传中…";
+              try {
+                const buf = await f.arrayBuffer();
+                let bin = "";
+                const bytes = new Uint8Array(buf);
+                for (let i = 0; i < bytes.length; i += 0x8000) {
+                  bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+                }
+                const data = await post("ref", {
+                    name,
+                    filename: f.name,
+                    data_b64: btoa(bin),
+                    prompt_text: prompt.value || "",
+                  });
+                applyData(data);
+                if (data.note) toast("已自动截取：" + data.note, 6000);
+                else toast("参考音频已更新");
+              } catch (e) {
+                toast("上传失败：" + e.message);
+              } finally {
+                pick.disabled = false;
+                pick.textContent = old;
+                file.value = "";
+              }
+            };
+
+            box.appendChild(card);
+          });
+        }
+
+        $("pvBtn").onclick = async () => {
+          const btn = $("pvBtn");
+          const name = $("pvName").value;
+          const text = ($("pvText").value || "").trim();
+          if (!name) return toast("先选音色");
+          if (!text) return toast("先写点要念的话");
+          btn.disabled = true;
+          const old = btn.innerHTML;
+          btn.innerHTML = '<span class="spin"></span> 合成中';
+          $("pvHint").textContent = "正在合成…（首次要加载权重）";
+          try {
+            const data = await post("preview", { name, text });
+            const player = $("player");
+            player.src = "data:audio/wav;base64," + data.audio;
+            await player.play().catch(() => {});
+            $("pvHint").textContent = "合成好了，直接播放";
+          } catch (e) {
+            $("pvHint").textContent = "合成失败：" + e.message;
+            toast("合成失败：" + e.message, 4000);
+          } finally {
+            btn.disabled = false;
+            btn.innerHTML = old;
+          }
+        };
+
+        $("prob").oninput = () => {
+          $("probVal").textContent = Number($("prob").value).toFixed(2);
+        };
+
+        $("saveBtn").onclick = async () => {
+          const btn = $("saveBtn");
+          btn.disabled = true;
+          try {
+            const payload = {
+              enabled: $("enabled").checked,
+              voice_only: $("voiceOnly").checked,
+              probability: Number($("prob").value),
+              scope: $("scope").value,
+              max_chars: parseInt($("maxChars").value || "120", 10) || 120,
+            };
+            applyData(await post("config", payload));
+            toast("已保存");
+          } catch (e) {
+            toast("保存失败：" + e.message);
+          } finally {
+            btn.disabled = false;
+          }
+        };
+
+        (async () => {
+          try {
+            applyData(await get("voices"));
+          } catch (e) {
+            $("summary").textContent = "加载失败：" + e.message;
+            toast("加载失败：" + e.message, 4000);
+          }
+        })();
+      })();
+    </script>
+  </body>
+</html>

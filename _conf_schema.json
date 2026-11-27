@@ -1,0 +1,82 @@
+{
+  "enabled": {
+    "description": "总开关：关掉后只发文字，不再合成",
+    "type": "bool",
+    "default": true
+  },
+  "api_base": {
+    "description": "GSVI shim 地址（AstrBot 在容器内访问宿主用 192.168.65.254:8010 或 host.docker.internal:8010）",
+    "type": "string",
+    "default": "http://192.168.65.254:8010"
+  },
+  "api_token": {
+    "description": "shim 令牌，与容器里的 GSVI_TOKEN 一致；留空表示 shim 没有开鉴权（不建议把 8010 暴露到局域网）",
+    "type": "string",
+    "default": ""
+  },
+  "dl_url": {
+    "description": "合成结果里 audio_url 的前缀，留空则由 shim 用请求地址自动补，一般不用改",
+    "type": "string",
+    "default": ""
+  },
+  "character": {
+    "description": "音色名，对应 /cfg/characters.json 里的 key",
+    "type": "string",
+    "default": "default"
+  },
+  "version": {
+    "description": "GSVI 版本号，仅原样透传（当前基座为 v2ProPlus）",
+    "type": "string",
+    "default": "v2ProPlus"
+  },
+  "fallback_character": {
+    "description": "当前音色没就绪（缺权重或参考音频）时代打的音色名，留空则自动挑第一个可用的",
+    "type": "string",
+    "default": ""
+  },
+  "text_lang": {
+    "description": "合成语言：中文 / 英文 / 日文 / 韩文 / 粤语",
+    "type": "string",
+    "default": "中文"
+  },
+  "prompt_text_lang": {
+    "description": "参考音频的语言",
+    "type": "string",
+    "default": "中文"
+  },
+  "emotion": {
+    "description": "情绪参数，留空则不传（v2ProPlus 不支持情绪参考时可留空）",
+    "type": "string",
+    "default": ""
+  },
+  "probability": {
+    "description": "每条回复转成语音的概率（0~1），1 表示每句都念，0.35 表示三成左右",
+    "type": "float",
+    "default": 0.35
+  },
+  "voice_only": {
+    "description": "只发语音、不发文字（关掉则为文字+语音）",
+    "type": "bool",
+    "default": false
+  },
+  "scope": {
+    "description": "生效范围：private 仅私聊 / group 仅群聊 / all 全部",
+    "type": "string",
+    "default": "private"
+  },
+  "min_chars": {
+    "description": "太短不合成（字数下限）",
+    "type": "int",
+    "default": 2
+  },
+  "max_chars": {
+    "description": "太长跳过不合成（字数上限，避免一句卡几分钟）",
+    "type": "int",
+    "default": 120
+  },
+  "timeout_seconds": {
+    "description": "单次合成超时（秒），CPU 推理慢，别设太小",
+    "type": "int",
+    "default": 90
+  }
+}
